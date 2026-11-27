@@ -14,7 +14,7 @@ function validateBoard(input) {
     if (!p || !['gift','mission','free','empty'].includes(p.type) || typeof p.done !== 'boolean') fail('パネルが不正です');
     for (const k of ['price','required','used']) if (!Number.isSafeInteger(p[k]) || p[k] < 0 || p[k] > MAX) fail('数値が不正です');
     if (p.text !== undefined && (typeof p.text !== 'string' || p.text.length > 2000)) fail('ミッション文が不正です');
-    if(p.image)fail('画像は共有サーバーに送信できません');if(typeof p.sharedId!=='string'||!/^[0-9a-f-]{36}$/.test(p.sharedId)||ids.has(p.sharedId))fail('パネルIDが不正です');ids.add(p.sharedId);if(p.supporterNote!==undefined&&(typeof p.supporterNote!=='string'||p.supporterNote.length>100))fail('メモは100文字以内です');return {sharedId:p.sharedId,supporterNote:p.supporterNote||'',type:p.type,text:p.text||'',price:p.price,required:p.required,used:p.used,done:p.done};
+    if(p.image)fail('画像は共有サーバーに送信できません');if(typeof p.sharedId!=='string'||!/^[0-9a-f-]{36}$/.test(p.sharedId)||ids.has(p.sharedId))fail('パネルIDが不正です');ids.add(p.sharedId);if(p.supporterNote!==undefined&&(typeof p.supporterNote!=='string'||p.supporterNote.length>100))fail('メモは100文字以内です');if(p.missionTarget!==undefined&&p.missionTarget!==null&&(!Number.isSafeInteger(p.missionTarget)||p.missionTarget<1||p.missionTarget>MAX))fail('ミッション目標数が不正です');return {...(p.missionTarget?{missionTarget:p.missionTarget}:{}),sharedId:p.sharedId,supporterNote:p.supporterNote||'',type:p.type,text:p.text||'',price:p.price,required:p.required,used:p.used,done:p.done};
   });
   const output = input.backgroundOutput;
   if (output && (!Number.isInteger(output.width) || !Number.isInteger(output.height) || output.width < 1 || output.height < 1 || output.width > 8192 || output.height > 8192 || output.width * output.height > 16000000)) fail('出力サイズが不正です');
@@ -108,7 +108,7 @@ export async function api(request, store, allowedOrigin) {
         if(data.settingsNotice!==room.settingsNotice && (data.settingsNotice||room.settingsNotice))fail('盤面の設定が変わりました。最新状態を確認してください',409);
         const p=room.board.panels[data.panel]; if(!Number.isInteger(data.panel)||!p)fail('パネルがありません');
         const field=action==='setDone'?'done':'used', before=p[field];
-        if(field==='done' && p.type!=='mission' || field==='used' && p.type!=='gift')fail('パネルの種類が異なります');
+        if(field==='done' && (p.type!=='mission'||p.missionTarget) || field==='used' && p.type!=='gift' && !(p.type==='mission'&&p.missionTarget))fail('パネルの種類が異なります');
         if(action==='increment') {
           if(![-10,-1,1,10].includes(data.delta))fail('加算数が不正です');
           p.used=Math.min(MAX,Math.max(0,p.used+data.delta));
